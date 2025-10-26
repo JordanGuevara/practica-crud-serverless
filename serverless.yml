@@ -1,0 +1,71 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: jaguevara22
+# "app" enables Serverless Framework Dashboard features and sharing them with other Services.
+app: practica-crud-serverless
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: practica-crud-serverless
+
+stages:
+  default:
+    params:
+      itemTableName: "item-table-${sls:stage}"
+      userTableName: "user-table-${sls:stage}"
+
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  # Uncomment to easily set up a custom domain. Read the docs for more details:
+  # https://www.serverless.com/framework/docs/providers/aws/guide/domains
+  # domain: api.example.com
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:Query
+            - dynamodb:Scan
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+          Resource:
+            - Fn::GetAtt: [ItemTable, Arn]
+            - Fn::GetAtt: [UserTable, Arn]
+  environment:
+    ITEM_TABLE: ${param:itemTableName}
+    USER_TABLE: ${param:userTableName}
+
+functions:
+  api:
+    handler: handler.handler
+    events:
+      - httpApi: "*"
+
+
+# Define the DynamoDB table resource que se piensa a usar {userId} a {itemId}
+resources:
+  Resources:
+    ItemTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        AttributeDefinitions:
+          - AttributeName: itemId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: itemId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+        TableName: ${param:itemTableName}
+    UserTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+        TableName: ${param:userTableName}
+
